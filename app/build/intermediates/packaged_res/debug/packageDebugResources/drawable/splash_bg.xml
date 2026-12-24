@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Blue → purple diagonal gradient (matches Raise / Recorder tiles) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#1565C0"
+                android:centerColor="#5E35B1"
+                android:endColor="#7B1FA2"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- Vertical wave bars, centered -->
+    <item
+        android:gravity="center"
+        android:width="360dp"
+        android:height="360dp"
+        android:drawable="@drawable/splash_waves" />
+</layer-list>

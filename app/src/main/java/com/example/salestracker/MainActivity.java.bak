@@ -1,0 +1,598 @@
+package com.example.salestracker;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ViewParent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.*;
+import androidx.core.widget.NestedScrollView;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.Cursor;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+public class MainActivity extends Activity {
+    private SQLiteDatabase db;
+    private SharedPreferences prefs;
+    private String currentDate, displayDateStr;
+    private LinearLayout receiptLayout, sessionListContainer, stockListContainer;
+    private double sessionTotal = 0;
+    private TextView totalText, receiptClientText, receiptNoText, receiptTimeText;
+    private EditText clientInput, itemInput, modelInput, qtyInput, sellInput, searchStockInput, paidInput, discountInput;
+    private CheckBox debtorCheck;
+    private Spinner unitSpinner;
+    private String currentReceiptNo;
+    private double hiddenBuyingPrice = 0;
+    private boolean isNewSession = false;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+
+        // Auto-logoff when day changes
+        SharedPreferences p = getSharedPreferences(DatabaseHelper.PREFS, MODE_PRIVATE);
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        String loginDay = p.getString("loginDate", "");
+        if (!today.equals(loginDay)) {
+            com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
+            p.edit().remove("loginDate").apply();
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            getWindow().setStatusBarColor(Color.parseColor("#F8F9FA"));
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
+
+        isNewSession = getIntent().getBooleanExtra("NEW_SESSION", false);
+        prefs = getSharedPreferences(DatabaseHelper.PREFS, MODE_PRIVATE);
+
+        db = DatabaseHelper.get(this);
+        DatabaseHelper.backupIfNeeded(this);
+        db.execSQL("CREATE TABLE IF NOT EXISTS sales (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, receipt_no TEXT, client TEXT, item TEXT, model TEXT, qty REAL, sell REAL, buy REAL, profit REAL, type TEXT, unit TEXT DEFAULT 'pcs', time TEXT, paid REAL DEFAULT 0, balance REAL DEFAULT 0)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS clients (name TEXT PRIMARY KEY, phone TEXT)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS inventory (item TEXT PRIMARY KEY, model TEXT, capacity TEXT DEFAULT '', power TEXT DEFAULT '', qty REAL, buy_pcs REAL, buy_dzn REAL, buy_ctn REAL)");
+
+        try { db.execSQL("ALTER TABLE sales ADD COLUMN unit TEXT DEFAULT 'pcs'"); } catch (Exception e) {}
+        try { db.execSQL("ALTER TABLE sales ADD COLUMN time TEXT"); } catch (Exception e) {}
+        try { db.execSQL("ALTER TABLE sales ADD COLUMN paid REAL DEFAULT 0"); } catch (Exception e) {}
+        try { db.execSQL("ALTER TABLE sales ADD COLUMN balance REAL DEFAULT 0"); } catch (Exception e) {}
+
+        currentDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+        displayDateStr = new SimpleDateFormat("EEEE, dd MMM yyyy", Locale.getDefault()).format(new Date());
+        String currentTimeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+
+        String todayPrefix = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
+        Cursor c = db.rawQuery("SELECT COUNT(DISTINCT receipt_no) FROM sales WHERE date = ?", new String[]{currentDate});
+        int counter = 1; if (c.moveToFirst()) counter = c.getInt(0) + 1; c.close();
+        currentReceiptNo = "BK-" + todayPrefix + "-" + String.format("%03d", counter);
+
+        ScrollView mainScrollView = new ScrollView(this);
+        mainScrollView.setBackgroundColor(Color.parseColor("#F8F9FA"));
+        LinearLayout mainLayout = new LinearLayout(this);
+        mainLayout.setOrientation(LinearLayout.VERTICAL);
+        mainLayout.setPadding(30, 100, 30, 40);
+        mainScrollView.addView(mainLayout);
+
+        // Header
+        LinearLayout headerLayout = new LinearLayout(this);
+        headerLayout.setOrientation(LinearLayout.HORIZONTAL);
+        headerLayout.setGravity(Gravity.CENTER_VERTICAL);
+        headerLayout.setPadding(0, 0, 0, 20);
+        TextView titleText = new TextView(this);
+        titleText.setText(displayDateStr); titleText.setTextSize(20); titleText.setTypeface(null, Typeface.BOLD); titleText.setTextColor(Color.parseColor("#212121"));
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        titleText.setLayoutParams(titleParams); headerLayout.addView(titleText);
+
+        Button resumeBtn = new Button(this);
+        resumeBtn.setText("Resume");
+        resumeBtn.setTextSize(12);
+        resumeBtn.setAllCaps(false);
+        resumeBtn.setTextColor(Color.WHITE);
+        GradientDrawable rShape = new GradientDrawable();
+        rShape.setCornerRadius(20);
+        rShape.setColor(Color.parseColor("#FF9800"));
+        resumeBtn.setBackground(rShape);
+        resumeBtn.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(72), dpToPx(40)));
+        resumeBtn.setOnClickListener(v -> resumeParked());
+        headerLayout.addView(resumeBtn);
+
+        Button menuBtn = new Button(this);
+        menuBtn.setText("≡"); menuBtn.setTextSize(22); menuBtn.setTextColor(Color.parseColor("#333333"));
+        menuBtn.setAllCaps(false); menuBtn.setStateListAnimator(null); menuBtn.setElevation(0f);
+        GradientDrawable menuShape = new GradientDrawable(); menuShape.setShape(GradientDrawable.OVAL); menuShape.setColor(Color.parseColor("#E5E5EA")); menuBtn.setBackground(menuShape);
+        menuBtn.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(44), dpToPx(44)));
+        menuBtn.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, MenuActivity.class)));
+        headerLayout.addView(menuBtn); mainLayout.addView(headerLayout);
+
+        // Inputs
+        clientInput = createStyledInput("Client Name", InputType.TYPE_CLASS_TEXT); mainLayout.addView(clientInput);
+        clientInput.setOnLongClickListener(v -> {
+            pickClientFromList();
+            return true;
+        });
+        itemInput = createStyledInput("Item Name", InputType.TYPE_CLASS_TEXT); mainLayout.addView(itemInput);
+        modelInput = createStyledInput("Model / Size", InputType.TYPE_CLASS_TEXT); mainLayout.addView(modelInput);
+
+        Button scanBtn = new Button(this); scanBtn.setText("Scan Barcode"); scanBtn.setTextColor(Color.WHITE); scanBtn.setAllCaps(false); scanBtn.setTypeface(null, Typeface.BOLD);
+        GradientDrawable scanBg = new GradientDrawable(); scanBg.setCornerRadius(dpToPx(20)); scanBg.setColor(Color.parseColor("#7B1FA2")); scanBtn.setBackground(scanBg);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(46)); slp.setMargins(0, 0, 0, dpToPx(12)); scanBtn.setLayoutParams(slp);
+        scanBtn.setOnClickListener(v -> startActivityForResult(new Intent(this, BarcodeScannerActivity.class), 777));
+        mainLayout.addView(scanBtn);
+
+        LinearLayout qtyLayout = new LinearLayout(this); qtyLayout.setOrientation(LinearLayout.HORIZONTAL); qtyLayout.setPadding(0, 0, 0, 15);
+        qtyInput = new EditText(this); qtyInput.setHint("Qty"); qtyInput.setTextSize(16); qtyInput.setPadding(30, 25, 30, 25);
+        GradientDrawable qtyShape = new GradientDrawable(); qtyShape.setCornerRadius(25); qtyShape.setColor(Color.WHITE); qtyShape.setStroke(2, Color.parseColor("#E0E0E0")); qtyInput.setBackground(qtyShape);
+        qtyInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        LinearLayout.LayoutParams qtyParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); qtyParams.setMargins(0, 0, 15, 0);
+        qtyInput.setLayoutParams(qtyParams); qtyLayout.addView(qtyInput);
+
+        unitSpinner = new Spinner(this); String[] units = {"pcs", "dozen", "carton"};
+        unitSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, units));
+        unitSpinner.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)); qtyLayout.addView(unitSpinner);
+        mainLayout.addView(qtyLayout);
+
+        sellInput = createStyledInput("Total Selling Price (UGX)", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL); mainLayout.addView(sellInput);
+
+        discountInput = createStyledInput("Discount (UGX) - optional", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        mainLayout.addView(discountInput);
+
+        // PAID / DEBTOR ROW
+        LinearLayout payRow = new LinearLayout(this);
+        payRow.setOrientation(LinearLayout.HORIZONTAL);
+        payRow.setGravity(Gravity.CENTER_VERTICAL);
+        paidInput = createStyledInput("Amount Paid Now (UGX)", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        LinearLayout.LayoutParams payLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        payLp.setMargins(0, 0, 10, 15);
+        paidInput.setLayoutParams(payLp);
+        payRow.addView(paidInput);
+
+        debtorCheck = new CheckBox(this);
+        debtorCheck.setText("Debtor");
+        debtorCheck.setTextSize(14);
+        debtorCheck.setTextColor(Color.parseColor("#D32F2F"));
+        payRow.addView(debtorCheck);
+        mainLayout.addView(payRow);
+
+        Button addBtn = new Button(this); addBtn.setText("Add Item to Receipt"); addBtn.setTextSize(16); addBtn.setTextColor(Color.WHITE); addBtn.setAllCaps(false); addBtn.setTypeface(null, Typeface.BOLD);
+        addBtn.setStateListAnimator(null); addBtn.setElevation(0f);
+        GradientDrawable addShape = new GradientDrawable(); addShape.setCornerRadius(50); addShape.setColor(Color.parseColor("#1976D2")); addBtn.setBackground(addShape);
+        LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(54)); btnParams.setMargins(0, 10, 0, 30); addBtn.setLayoutParams(btnParams); mainLayout.addView(addBtn);
+
+        // Stock search
+        LinearLayout searchRow = new LinearLayout(this); searchRow.setOrientation(LinearLayout.HORIZONTAL); searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        searchStockInput = new EditText(this); searchStockInput.setHint("Search Stock..."); searchStockInput.setTextSize(14);
+        GradientDrawable searchShape = new GradientDrawable(); searchShape.setCornerRadius(25); searchShape.setColor(Color.WHITE); searchShape.setStroke(2, Color.parseColor("#E0E0E0"));
+        searchStockInput.setBackground(searchShape); searchStockInput.setPadding(30, 20, 30, 20);
+        searchStockInput.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        searchRow.addView(searchStockInput);
+        mainLayout.addView(searchRow);
+
+        searchStockInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) { loadStockList(s.toString().trim()); }
+        });
+
+        NestedScrollView stockScroll = new NestedScrollView(this);
+        LinearLayout.LayoutParams stockScrollParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(340));
+        stockScrollParams.setMargins(0, dpToPx(12), 0, dpToPx(24));
+        stockScroll.setLayoutParams(stockScrollParams);
+        stockScroll.setBackgroundColor(Color.WHITE);
+        stockScroll.setVerticalScrollBarEnabled(true);
+        stockScroll.setNestedScrollingEnabled(true);
+        GradientDrawable stockShape = new GradientDrawable(); stockShape.setCornerRadius(24); stockShape.setStroke(2, Color.parseColor("#E0E0E0")); stockScroll.setBackground(stockShape);
+
+        stockListContainer = new LinearLayout(this); stockListContainer.setOrientation(LinearLayout.VERTICAL); stockListContainer.setPadding(10, 10, 10, 10);
+        stockScroll.addView(stockListContainer); mainLayout.addView(stockScroll);
+
+        // Receipt card
+        receiptLayout = new LinearLayout(this); receiptLayout.setOrientation(LinearLayout.VERTICAL); receiptLayout.setPadding(36, 36, 36, 36);
+        GradientDrawable receiptShape = new GradientDrawable(); receiptShape.setCornerRadius(28); receiptShape.setColor(Color.WHITE); receiptLayout.setBackground(receiptShape);
+        receiptLayout.setElevation(8f); mainLayout.addView(receiptLayout);
+
+        TextView bizName = new TextView(this); bizName.setText(prefs.getString("bizName", "BK TIMOTHY KITCHENWARE")); bizName.setTextSize(22); bizName.setTypeface(null, Typeface.BOLD); bizName.setGravity(Gravity.CENTER); bizName.setTextColor(Color.parseColor("#212121")); receiptLayout.addView(bizName);
+        TextView contacts = new TextView(this); contacts.setText(prefs.getString("bizContacts", "0702830949, 0782250844")); contacts.setTextSize(14); contacts.setTextColor(Color.GRAY); contacts.setGravity(Gravity.CENTER); receiptLayout.addView(contacts);
+        TextView address = new TextView(this); address.setText(prefs.getString("bizAddress", "Nyumba Kubwa, XP113/114")); address.setTextSize(14); address.setTextColor(Color.GRAY); address.setGravity(Gravity.CENTER); receiptLayout.addView(address);
+
+        receiptNoText = new TextView(this); receiptNoText.setTextSize(14); receiptNoText.setPadding(0, 18, 0, 0); receiptNoText.setTextColor(Color.GRAY); receiptLayout.addView(receiptNoText);
+        receiptTimeText = new TextView(this); receiptTimeText.setTextSize(14); receiptTimeText.setPadding(0, 0, 0, 12); receiptTimeText.setTextColor(Color.GRAY); receiptLayout.addView(receiptTimeText);
+        receiptClientText = new TextView(this); receiptClientText.setTextSize(16); receiptClientText.setTypeface(null, Typeface.BOLD); receiptClientText.setTextColor(Color.parseColor("#212121")); receiptLayout.addView(receiptClientText);
+        receiptClientText.setOnClickListener(v -> showClientEditDialog());
+
+        View divider = new View(this); LinearLayout.LayoutParams divP = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2);
+        divP.setMargins(0, 18, 0, 18); divider.setLayoutParams(divP); divider.setBackgroundColor(Color.parseColor("#EEEEEE")); receiptLayout.addView(divider);
+
+        sessionListContainer = new LinearLayout(this); sessionListContainer.setOrientation(LinearLayout.VERTICAL); receiptLayout.addView(sessionListContainer);
+
+        View divider2 = new View(this); LinearLayout.LayoutParams divP2 = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2);
+        divP2.setMargins(0, 10, 0, 14); divider2.setLayoutParams(divP2); divider2.setBackgroundColor(Color.parseColor("#EEEEEE")); receiptLayout.addView(divider2);
+
+        totalText = new TextView(this); totalText.setText("TOTAL: UGX 0"); totalText.setTextSize(24); totalText.setTypeface(null, Typeface.BOLD); totalText.setGravity(Gravity.END); totalText.setTextColor(Color.parseColor("#1976D2")); receiptLayout.addView(totalText);
+
+        Button saveFinishBtn = new Button(this);
+        saveFinishBtn.setText("Save & Finish Receipt"); saveFinishBtn.setTextSize(18); saveFinishBtn.setAllCaps(false); saveFinishBtn.setTextColor(Color.WHITE); saveFinishBtn.setTypeface(null, Typeface.BOLD);
+        saveFinishBtn.setStateListAnimator(null); saveFinishBtn.setElevation(0f);
+        GradientDrawable finishShape = new GradientDrawable(); finishShape.setCornerRadius(50); finishShape.setColor(Color.parseColor("#4CAF50")); saveFinishBtn.setBackground(finishShape);
+        LinearLayout.LayoutParams finishParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(56)); finishParams.setMargins(0, 20, 0, 30); saveFinishBtn.setLayoutParams(finishParams);
+        mainLayout.addView(saveFinishBtn);
+
+        Button parkBtn = new Button(this);
+        parkBtn.setText("Park Current Receipt");
+        parkBtn.setTextSize(14);
+        parkBtn.setAllCaps(false);
+        parkBtn.setTextColor(Color.parseColor("#333333"));
+        parkBtn.setStateListAnimator(null);
+        parkBtn.setElevation(0f);
+        GradientDrawable parkShape = new GradientDrawable();
+        parkShape.setCornerRadius(50);
+        parkShape.setColor(Color.parseColor("#FFE0B2"));
+        parkBtn.setBackground(parkShape);
+        LinearLayout.LayoutParams parkLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(48));
+        parkLp.setMargins(0, 0, 0, dpToPx(24));
+        parkBtn.setLayoutParams(parkLp);
+        parkBtn.setOnClickListener(v -> parkCurrentReceipt());
+        mainLayout.addView(parkBtn);
+
+        saveFinishBtn.setOnClickListener(v -> {
+            if (sessionTotal > 0) {
+                prefs.edit().remove("draftReceipt").remove("draftClient").apply();
+                Toast.makeText(this, "Receipt Saved! Ready for next client.", Toast.LENGTH_LONG).show();
+                Intent intent = new Intent(this, MainActivity.class);
+                intent.putExtra("NEW_SESSION", true);
+                startActivity(intent);
+                finish();
+            } else {
+                Toast.makeText(this, "No items added to save.", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        itemInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                String typedItem = s.toString().trim();
+                if (!typedItem.isEmpty()) {
+                    String unit = unitSpinner.getSelectedItem().toString();
+                    String col = "buy_pcs";
+                    if (unit.equals("carton")) col = "buy_ctn";
+                    else if (unit.equals("dozen")) col = "buy_dzn";
+                    Cursor inv = db.rawQuery("SELECT " + col + " FROM inventory WHERE item = ?", new String[]{typedItem});
+                    if (inv.moveToFirst() && inv.getDouble(0) > 0) { hiddenBuyingPrice = inv.getDouble(0); }
+                    else {
+                        Cursor c2 = db.rawQuery("SELECT buy FROM sales WHERE item = ? AND buy > 0 ORDER BY id DESC LIMIT 1", new String[]{typedItem});
+                        if (c2.moveToFirst()) { hiddenBuyingPrice = c2.getDouble(0); } else { hiddenBuyingPrice = 0; }
+                        c2.close();
+                    }
+                    inv.close();
+                }
+            }
+        });
+
+        addBtn.setOnClickListener(v -> {
+            String item = itemInput.getText().toString(); String model = modelInput.getText().toString(); String qtyStr = qtyInput.getText().toString(); String sellStr = sellInput.getText().toString();
+            if (item.isEmpty() || sellStr.isEmpty()) { Toast.makeText(MainActivity.this, "Enter Item and Price", Toast.LENGTH_SHORT).show(); return; }
+            if (!item.isEmpty()) { item = item.substring(0, 1).toUpperCase() + item.substring(1); }
+            final String finalItemName = item;
+            String client = clientInput.getText().toString().trim();
+            final String finalClientName = client;
+            String unit = unitSpinner.getSelectedItem().toString();
+            final String finalUnit = unit;
+
+            double qty = qtyStr.isEmpty() ? 1 : Double.parseDouble(qtyStr);
+            double sell = Double.parseDouble(sellStr);
+            String discStr = discountInput.getText().toString().trim();
+            double discount = discStr.isEmpty() ? 0 : Double.parseDouble(discStr);
+            if (discount > sell) discount = 0;
+            sell = sell - discount;
+
+            // Multiplier per selected unit
+            double unitMultiplier = 1;
+            if ("dozen".equalsIgnoreCase(unit)) unitMultiplier = 12;
+            else if ("carton".equalsIgnoreCase(unit)) {
+                Cursor ppcCur = db.rawQuery("SELECT pieces_per_carton FROM inventory WHERE LOWER(item) = LOWER(?)", new String[]{item});
+                double ppc = 12;
+                if (ppcCur.moveToFirst()) ppc = ppcCur.getDouble(0);
+                ppcCur.close();
+                if (ppc <= 0) ppc = 12;
+                unitMultiplier = ppc;
+            }
+
+            final double finalQty = qty;
+            final double finalSell = sell;
+            final double stockToReduce = qty * unitMultiplier;
+            final double totalBuyingCost = hiddenBuyingPrice * qty;
+            final double finalProfit = sell - totalBuyingCost;
+            final String finalModelStr = model;
+
+            Cursor stockCur = db.rawQuery("SELECT qty FROM inventory WHERE LOWER(item) = LOWER(?)", new String[]{finalItemName});
+            double availQty = -1; if (stockCur.moveToFirst()) availQty = stockCur.getDouble(0); stockCur.close();
+
+            if (availQty >= 0 && finalQty > availQty) {
+                final double shortfall = finalQty - availQty;
+                new AlertDialog.Builder(this).setTitle("Low Stock")
+                    .setMessage("Only " + String.format(Locale.US, "%.0f", availQty) + " in stock. Selling " + String.format(Locale.US, "%.0f", finalQty) + " (" + String.format(Locale.US, "%.0f", shortfall) + " short).\n\nProceed as BACKORDER?")
+                    .setPositiveButton("Proceed", (d, w) -> commitSale(finalItemName, finalModelStr, finalClientName, finalUnit, finalQty, finalSell, totalBuyingCost, finalProfit, currentTimeStr, "BACKORDER"))
+                    .setNegativeButton("Cancel", null).show();
+                return;
+            }
+            commitSale(finalItemName, finalModelStr, finalClientName, finalUnit, finalQty, finalSell, totalBuyingCost, finalProfit, currentTimeStr, "SALE");
+        });
+
+        if (isNewSession) {
+            receiptNoText.setText("Receipt No: " + currentReceiptNo);
+            receiptTimeText.setText("Time: " + currentTimeStr);
+            receiptClientText.setText("");
+            sessionListContainer.removeAllViews();
+            totalText.setText("TOTAL: UGX 0");
+            sessionTotal = 0;
+        }
+
+
+        // Restore unsaved session draft (#12)
+        if (!isNewSession) {
+            String savedReceipt = prefs.getString("draftReceipt", "");
+            String savedClient = prefs.getString("draftClient", "");
+            if (!savedReceipt.isEmpty()) {
+                currentReceiptNo = savedReceipt;
+                if (!savedClient.isEmpty()) clientInput.setText(savedClient);
+            }
+        }
+        CloudSync.claimActiveDevice(this);
+        CloudSync.download(this, () -> loadStockList(""));
+
+        // Heartbeat every 30s
+        android.os.Handler hb = new android.os.Handler();
+        Runnable beat = new Runnable() {
+            @Override public void run() {
+                CloudSync.heartbeat(MainActivity.this);
+                hb.postDelayed(this, 30_000);
+            }
+        };
+        hb.postDelayed(beat, 30_000);
+
+        // Quick-add from stock screen
+        String qItem = getIntent().getStringExtra("QUICK_ADD_ITEM");
+        String qModel = getIntent().getStringExtra("QUICK_ADD_MODEL");
+        if (qItem != null && !qItem.isEmpty()) {
+            itemInput.setText(qItem);
+            if (qModel != null) modelInput.setText(qModel);
+            sellInput.requestFocus();
+        }
+
+        loadStockList("");
+        setContentView(mainScrollView);
+        setTheme(R.style.AppTheme);
+    }
+
+    private void commitSale(String item, String model, String client, String unit, double qty, double sell, double buy, double profit, String time, String type) {
+        CloudSync.verifyActive(this, active -> {
+            if (!active) {
+                Toast.makeText(this, "This account is active on another device. Please log out.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            commitSaleReal(item, model, client, unit, qty, sell, buy, profit, time, type);
+        });
+    }
+
+    private void commitSaleReal(String item, String model, String client, String unit, double qty, double sell, double buy, double profit, String time, String type) {
+        double paid = 0;
+        String paidStr = paidInput.getText().toString().trim();
+        if (!paidStr.isEmpty()) { try { paid = Double.parseDouble(paidStr); } catch (Exception e) { paid = 0; } }
+        boolean isDebtor = debtorCheck.isChecked();
+        if (!isDebtor && paid == 0) paid = sell;
+        if (paid > sell) paid = sell;
+        double balance = Math.max(0, sell - paid);
+        if (isDebtor && balance > 0) type = "DEBTOR";
+
+        // Compute stock to reduce based on unit
+        double unitMultiplier = 1;
+        if ("dozen".equalsIgnoreCase(unit)) unitMultiplier = 12;
+        else if ("carton".equalsIgnoreCase(unit)) {
+            Cursor ppcCur = db.rawQuery("SELECT pieces_per_carton FROM inventory WHERE LOWER(item) = LOWER(?)", new String[]{item});
+            double ppc = 12;
+            if (ppcCur.moveToFirst()) ppc = ppcCur.getDouble(0);
+            ppcCur.close();
+            if (ppc <= 0) ppc = 12;
+            unitMultiplier = ppc;
+        }
+        double stockToReduce = qty * unitMultiplier;
+        db.execSQL("UPDATE inventory SET qty = MAX(0, qty - ?) WHERE LOWER(item) = LOWER(?)", new Object[]{stockToReduce, item});
+        db.execSQL("INSERT INTO sales (date, receipt_no, client, item, model, qty, sell, buy, profit, type, unit, time, paid, balance, discount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            new Object[]{currentDate, currentReceiptNo, client, item, model, qty, sell, buy, profit, type, unit, time, paid, balance, 0});
+
+        if (!client.isEmpty() && receiptClientText.getText().toString().isEmpty()) { receiptClientText.setText("Client: " + client); }
+        if (!client.isEmpty()) { try { Cursor cc = db.rawQuery("SELECT name FROM clients WHERE LOWER(name) = LOWER(?)", new String[]{client}); if (!cc.moveToFirst()) { db.execSQL("INSERT INTO clients (name, phone) VALUES (?, ?)", new Object[]{client, ""}); } cc.close(); } catch (Exception e) {} }
+        loadLatestSession();
+        CloudSync.upload(this);
+        checkLowStock();
+
+        itemInput.setText(""); modelInput.setText(""); qtyInput.setText(""); sellInput.setText(""); paidInput.setText(""); discountInput.setText(""); debtorCheck.setChecked(false); itemInput.requestFocus();
+    }
+
+    private void loadStockList(String searchQuery) {
+        stockListContainer.removeAllViews();
+        String query = "SELECT item, model, buy_pcs FROM inventory";
+        String[] args = null;
+        if (!searchQuery.isEmpty()) { query += " WHERE item LIKE ? OR model LIKE ?"; args = new String[]{"%" + searchQuery + "%", "%" + searchQuery + "%"}; }
+        query += " ORDER BY item ASC";
+        Cursor c = db.rawQuery(query, args);
+        if (c.moveToFirst()) {
+            do {
+                final String item = c.getString(0);
+                final String model = c.getString(1);
+                Cursor qcur = db.rawQuery("SELECT qty FROM inventory WHERE LOWER(item) = LOWER(?)", new String[]{item});
+                double qavail = 0; if (qcur.moveToFirst()) qavail = qcur.getDouble(0); qcur.close();
+                TextView row = new TextView(this);
+                row.setText(item + " (" + model + ")" + (qavail <= 0 ? "  ⚠ unavailable" : ""));
+                row.setTextSize(15); row.setPadding(20, 24, 20, 24);
+                row.setTextColor(qavail <= 0 ? Color.parseColor("#F9A825") : Color.parseColor("#212121"));
+                View line = new View(this); line.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)); line.setBackgroundColor(Color.parseColor("#EEEEEE"));
+                row.setOnClickListener(v -> { itemInput.setText(item); modelInput.setText(model); sellInput.setText(""); sellInput.requestFocus(); Toast.makeText(this, "Item Selected", Toast.LENGTH_SHORT).show(); });
+                stockListContainer.addView(row); stockListContainer.addView(line);
+            } while (c.moveToNext());
+        } else {
+            TextView empty = new TextView(this); empty.setText("No items in stock."); empty.setPadding(30, 30, 30, 30); empty.setTextColor(Color.GRAY); stockListContainer.addView(empty);
+        }
+        c.close();
+    }
+
+    private void showClientEditDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Edit Client Name");
+        final EditText input = new EditText(this);
+        input.setText(receiptClientText.getText().toString().replace("Client: ", ""));
+        builder.setView(input);
+        builder.setPositiveButton("Save", (dialog, which) -> {
+            String newClient = input.getText().toString().trim();
+            if (!newClient.isEmpty()) { receiptClientText.setText("Client: " + newClient); db.execSQL("UPDATE sales SET client = ? WHERE receipt_no = ?", new Object[]{newClient, currentReceiptNo}); }
+            else { receiptClientText.setText(""); db.execSQL("UPDATE sales SET client = '' WHERE receipt_no = ?", new Object[]{currentReceiptNo}); }
+        });
+        builder.setNegativeButton("Cancel", null).show();
+    }
+
+    private void loadLatestSession() {
+        Cursor lastReceiptCur = db.rawQuery("SELECT receipt_no, time, client FROM sales WHERE date = ? ORDER BY id DESC LIMIT 1", new String[]{currentDate});
+        String lastReceipt = currentReceiptNo; String lastTime = ""; String lastClient = "";
+        if (lastReceiptCur.moveToFirst()) { lastReceipt = lastReceiptCur.getString(0); lastTime = lastReceiptCur.getString(1); lastClient = lastReceiptCur.getString(2); }
+        lastReceiptCur.close();
+        currentReceiptNo = lastReceipt;
+
+        receiptNoText.setText("Receipt No: " + currentReceiptNo);
+        receiptTimeText.setText("Time: " + (lastTime != null ? lastTime : ""));
+        if (lastClient != null && !lastClient.isEmpty()) receiptClientText.setText("Client: " + lastClient); else receiptClientText.setText("");
+
+        sessionListContainer.removeAllViews(); sessionTotal = 0;
+        Cursor cursor = db.rawQuery("SELECT id, item, model, qty, sell, unit FROM sales WHERE receipt_no = ? ORDER BY id ASC", new String[]{currentReceiptNo});
+        if (cursor.moveToFirst()) {
+            do {
+                int id = cursor.getInt(0); String item = cursor.getString(1); String model = cursor.getString(2); double qty = cursor.getDouble(3); double sell = cursor.getDouble(4); String unit = cursor.getString(5);
+                if (unit == null || unit.isEmpty()) unit = "pcs";
+                sessionTotal += sell;
+                TextView row = new TextView(MainActivity.this);
+                String qtyDisplay = (qty == 1) ? "1 " + unit : String.format("%.0f %s", qty, unit);
+                row.setText(qtyDisplay + " " + item + " (" + model + ") - " + String.format(Locale.US, "%,.0f", sell));
+                row.setTextSize(16); row.setTextColor(Color.parseColor("#424242")); row.setPadding(0, 10, 0, 10);
+                sessionListContainer.addView(row);
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        totalText.setText("TOTAL: " + String.format(Locale.US, "UGX %,.0f", sessionTotal));
+    }
+
+    private EditText createStyledInput(String hint, int inputType) {
+        EditText input = new EditText(this); input.setHint(hint); input.setTextSize(16); input.setInputType(inputType);
+        GradientDrawable shape = new GradientDrawable(); shape.setCornerRadius(25); shape.setColor(Color.WHITE); shape.setStroke(2, Color.parseColor("#E0E0E0"));
+        input.setBackground(shape); input.setPadding(30, 25, 30, 25);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, 0, 0, 15); input.setLayoutParams(params); return input;
+    }
+
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 777 && resultCode == RESULT_OK && data != null) {
+            String barcode = data.getStringExtra("barcode");
+            if (barcode != null) {
+                Cursor c = db.rawQuery("SELECT item, model, buy_pcs FROM inventory WHERE LOWER(model) = LOWER(?) OR LOWER(item) = LOWER(?)", new String[]{barcode, barcode});
+                if (c.moveToFirst()) {
+                    itemInput.setText(c.getString(0));
+                    modelInput.setText(c.getString(1));
+                    hiddenBuyingPrice = c.getDouble(2);
+                    sellInput.requestFocus();
+                    Toast.makeText(this, "Item found — enter price", Toast.LENGTH_SHORT).show();
+                } else {
+                    modelInput.setText(barcode);
+                    Toast.makeText(this, "Barcode → model field", Toast.LENGTH_SHORT).show();
+                }
+                c.close();
+            }
+        }
+    }
+
+
+    private void checkLowStock() {
+        try {
+            android.content.SharedPreferences p = getSharedPreferences(DatabaseHelper.PREFS, MODE_PRIVATE);
+            int th = p.getInt("lowStockThreshold", 3);
+            Cursor c = db.rawQuery("SELECT COUNT(*) FROM inventory WHERE qty <= ?", new String[]{String.valueOf(th)});
+            int lowCount = 0; if (c.moveToFirst()) lowCount = c.getInt(0); c.close();
+            if (lowCount > 0) {
+                android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    android.app.NotificationChannel ch = new android.app.NotificationChannel("low_stock", "Low Stock", android.app.NotificationManager.IMPORTANCE_LOW);
+                    nm.createNotificationChannel(ch);
+                }
+                android.app.Notification n = new android.app.Notification.Builder(this)
+                    .setContentTitle("Low Stock")
+                    .setContentText(lowCount + " item(s) at/below threshold (" + th + ")")
+                    .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                    .build();
+                nm.notify(1234, n);
+            }
+        } catch (Exception ignored) {}
+    }
+
+
+    private void pickClientFromList() {
+        Cursor c = db.rawQuery("SELECT name FROM clients ORDER BY name ASC", null);
+        final java.util.List<String> list = new java.util.ArrayList<>();
+        while (c.moveToNext()) list.add(c.getString(0));
+        c.close();
+        if (list.isEmpty()) { Toast.makeText(this, "No clients saved yet", Toast.LENGTH_SHORT).show(); return; }
+        new AlertDialog.Builder(this)
+            .setTitle("Choose Client")
+            .setItems(list.toArray(new String[0]), (d, w) -> clientInput.setText(list.get(w)))
+            .setNegativeButton("Cancel", null).show();
+    }
+
+
+    private void parkCurrentReceipt() {
+        if (sessionTotal <= 0) { Toast.makeText(this, "Nothing to park", Toast.LENGTH_SHORT).show(); return; }
+        String key = "parked_" + currentReceiptNo;
+        prefs.edit().putString(key, currentReceiptNo).putString("parkedClient_" + currentReceiptNo, clientInput.getText().toString()).apply();
+        Toast.makeText(this, "Parked: " + currentReceiptNo, Toast.LENGTH_SHORT).show();
+        // Start a fresh receipt
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.putExtra("NEW_SESSION", true);
+        startActivity(intent);
+        finish();
+    }
+
+    private void resumeParked() {
+        java.util.Map<String, ?> all = prefs.getAll();
+        final java.util.List<String> keys = new java.util.ArrayList<>();
+        for (String k : all.keySet()) if (k.startsWith("parked_") && !k.startsWith("parkedClient_")) keys.add(k);
+        if (keys.isEmpty()) { Toast.makeText(this, "No parked receipts", Toast.LENGTH_SHORT).show(); return; }
+        final java.util.List<String> receipts = new java.util.ArrayList<>();
+        for (String k : keys) receipts.add(String.valueOf(all.get(k)));
+        new AlertDialog.Builder(this)
+            .setTitle("Resume Parked Receipt")
+            .setItems(receipts.toArray(new String[0]), (d, w) -> {
+                String r = receipts.get(w);
+                prefs.edit().remove("parked_" + r).remove("parkedClient_" + r).apply();
+                currentReceiptNo = r;
+                loadLatestSession();
+                Toast.makeText(this, "Resumed: " + r, Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton("Cancel", null).show();
+    }
+
+    private int dpToPx(int dp) { return Math.round((float) dp * getResources().getDisplayMetrics().density); }
+}

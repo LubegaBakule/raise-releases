@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "993645999626",
+    "project_id": "raise-sales-tracker",
+    "storage_bucket": "raise-sales-tracker.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:993645999626:android:4b3b49f403a11eb03d11f3",
+        "android_client_info": {
+          "package_name": "com.example.salestracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBls4NrBotJRGOKVLEDWzWnvJI-R1NjTxk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:993645999626:android:dd6e2c98826ea02e3d11f3",
+        "android_client_info": {
+          "package_name": "com.lubega.salestracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBls4NrBotJRGOKVLEDWzWnvJI-R1NjTxk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

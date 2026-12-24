@@ -1,0 +1,52 @@
+<?xml versi
+
+on="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Bluetooth for future thermal printer -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <application
+        android:label="Raise"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/AppTheme">
+
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".MenuActivity" />
+        <activity android:name=".SummaryActivity" />
+        <activity android:name=".DailySalesActivity" />
+        <activity android:name=".SalesListActivity" />
+        <activity android:name=".ReportActivity" />
+        <activity android:name=".InventoryActivity" />
+        <activity android:name=".ManageImportsActivity" />
+        <activity android:name=".ExpensesActivity" />
+        <activity android:name=".ClientsActivity" />
+        <activity android:name=".ReceiptsActivity" />
+        <activity android:name=".LowStockActivity" />
+        <activity android:name=".PinActivity" />
+
+        <!-- FileProvider for CSV / PDF / backup sharing -->
+        <provider
+
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+</manifest>^
+
+		
+						
+xx
