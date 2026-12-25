@@ -2,6 +2,8 @@ package com.example.salestracker;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -54,7 +56,28 @@ public class MenuActivity extends Activity {
             makeTile("◈", "#FFF3E0", "Expenses", () -> startActivity(new Intent(this, ExpensesActivity.class)))
         ));
 
-        layout.addView(makeCard("📒", "#FFF8E1", "Record Book", "Borrowed money & taken items", () -> startActivity(new Intent(this, RecordBookActivity.class))));
+        String rbSub = "Borrowed money & taken items";
+        {
+            SQLiteDatabase rbdb = DatabaseHelper.get(this);
+            double owe = 0, owed = 0; int itemsOut = 0, itemsFrom = 0;
+            Cursor c1 = rbdb.rawQuery("SELECT amount, paid FROM record_money", null);
+            if (c1.moveToFirst()) do { double b = c1.getDouble(0) - c1.getDouble(1); if (b > 0.01) owed += b; } while (c1.moveToNext());
+            c1.close();
+            Cursor c2 = rbdb.rawQuery("SELECT amount, returned FROM taken_from_money", null);
+            if (c2.moveToFirst()) do { double b = c2.getDouble(0) - c2.getDouble(1); if (b > 0.01) owe += b; } while (c2.moveToNext());
+            c2.close();
+            Cursor c3 = rbdb.rawQuery("SELECT COUNT(*) FROM record_items WHERE status != 'RETURNED' AND returned_qty < qty - 0.01", null);
+            if (c3.moveToFirst()) itemsOut = c3.getInt(0); c3.close();
+            Cursor c4 = rbdb.rawQuery("SELECT COUNT(*) FROM taken_from_items WHERE status != 'RETURNED' AND returned_qty < qty - 0.01", null);
+            if (c4.moveToFirst()) itemsFrom = c4.getInt(0); c4.close();
+            StringBuilder sb = new StringBuilder();
+            if (owe > 0.01) sb.append(String.format(java.util.Locale.US, "Owe UGX %,.0f", owe));
+            if (owed > 0.01) { if (sb.length() > 0) sb.append("  •  "); sb.append(String.format(java.util.Locale.US, "Owed UGX %,.0f", owed)); }
+            int totItems = itemsOut + itemsFrom;
+            if (totItems > 0) { if (sb.length() > 0) sb.append("  •  "); sb.append(totItems + " item" + (totItems > 1 ? "s" : "") + " out"); }
+            if (sb.length() > 0) rbSub = sb.toString();
+        }
+        layout.addView(makeCard("📒", "#FFF8E1", "Record Book", rbSub, () -> startActivity(new Intent(this, RecordBookActivity.class))));
         layout.addView(makeCard("💀", "#F3E5F5", "Dead Stock", "Items you marked as dead", () -> startActivity(new Intent(this, DeadStockActivity.class))));
         // layout.addView(makeCard("📒", "#FFF8E1", "Record Book", ...));
         layout.addView(makeCard("↩", "#FFEBEE", "Returns", "View all returned items", () -> startActivity(new Intent(this, ReturnsActivity.class))));

@@ -14,7 +14,7 @@ import java.util.Locale;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String DB_NAME = "RaiseDB";
-    public static final int DB_VERSION = 14;
+    public static final int DB_VERSION = 15;
     public static final String PREFS = "RaisePrefs";
 
     private static DatabaseHelper instance;
@@ -49,6 +49,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE IF NOT EXISTS closed_days (date TEXT PRIMARY KEY, closed_at TEXT)");
         db.execSQL("CREATE TABLE IF NOT EXISTS record_money (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, time TEXT, person TEXT, phone TEXT DEFAULT '', amount REAL, paid REAL DEFAULT 0, method TEXT DEFAULT 'Cash', note TEXT)");
         db.execSQL("CREATE TABLE IF NOT EXISTS record_items (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, time TEXT, person TEXT, phone TEXT DEFAULT '', item TEXT, qty REAL, returned_qty REAL DEFAULT 0, status TEXT DEFAULT 'TAKEN', method TEXT DEFAULT 'Cash', note TEXT)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS taken_from_money (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, time TEXT, person TEXT, phone TEXT DEFAULT '', amount REAL, returned REAL DEFAULT 0, method TEXT DEFAULT 'Cash', note TEXT)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS taken_from_items (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, time TEXT, person TEXT, phone TEXT DEFAULT '', item TEXT, qty REAL, returned_qty REAL DEFAULT 0, status TEXT DEFAULT 'TAKEN', method TEXT DEFAULT 'Cash', note TEXT)");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldV, int newV) {
@@ -78,6 +80,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         try { db.execSQL("CREATE TABLE IF NOT EXISTS closed_days (date TEXT PRIMARY KEY, closed_at TEXT)");
         db.execSQL("CREATE TABLE IF NOT EXISTS record_money (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, time TEXT, person TEXT, phone TEXT DEFAULT '', amount REAL, paid REAL DEFAULT 0, method TEXT DEFAULT 'Cash', note TEXT)");
         db.execSQL("CREATE TABLE IF NOT EXISTS record_items (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, time TEXT, person TEXT, phone TEXT DEFAULT '', item TEXT, qty REAL, returned_qty REAL DEFAULT 0, status TEXT DEFAULT 'TAKEN', method TEXT DEFAULT 'Cash', note TEXT)"); } catch (Exception e) {}
+        db.execSQL("CREATE TABLE IF NOT EXISTS taken_from_money (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, time TEXT, person TEXT, phone TEXT DEFAULT '', amount REAL, returned REAL DEFAULT 0, method TEXT DEFAULT 'Cash', note TEXT)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS taken_from_items (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, time TEXT, person TEXT, phone TEXT DEFAULT '', item TEXT, qty REAL, returned_qty REAL DEFAULT 0, status TEXT DEFAULT 'TAKEN', method TEXT DEFAULT 'Cash', note TEXT)");
         try { db.execSQL("ALTER TABLE sales ADD COLUMN discount REAL DEFAULT 0"); } catch (Exception e) {}
     }
 

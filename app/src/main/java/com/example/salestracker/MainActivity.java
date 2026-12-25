@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.parseColor("#F5F5F7"));
 
         LinearLayout topBar = new LinearLayout(this); topBar.setOrientation(LinearLayout.HORIZONTAL);
-        topBar.setGravity(Gravity.CENTER_VERTICAL); topBar.setPadding(dp(16), dp(52), dp(16), dp(12));
+        topBar.setGravity(Gravity.CENTER_VERTICAL); topBar.setPadding(dp(16), dp(10), dp(16), 6);
         topBar.setBackgroundColor(Color.parseColor("#FFFFFF"));
         TextView dateView = new TextView(this);
         dateView.setText(displayDateStr); dateView.setTextSize(15); dateView.setTypeface(null, Typeface.BOLD);
@@ -112,7 +112,8 @@ public class MainActivity extends Activity {
         buttonRow.setGravity(Gravity.CENTER_VERTICAL);
         buttonRow.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        TextView resumeTv = new TextView(this); resumeTv.setText("Resume"); resumeTv.setTextSize(12);
+        String parkedNo = prefs.getString("draftReceipt", "");
+        TextView resumeTv = new TextView(this); resumeTv.setText(parkedNo.isEmpty() ? "Resume" : "Resume •"); resumeTv.setTextSize(12);
         resumeTv.setTextColor(Color.WHITE); resumeTv.setGravity(Gravity.CENTER);
         resumeTv.setPadding(dp(12), dp(8), dp(12), dp(8));
         GradientDrawable resBg = new GradientDrawable(); resBg.setCornerRadius(dp(18)); resBg.setColor(Color.parseColor("#FF9800"));
@@ -134,7 +135,7 @@ public class MainActivity extends Activity {
         buttonRow.addView(menuBtn);
 
         topBar.addView(buttonRow);
-        root.addView(topBar);
+        root.addView(topBar); 
 
         ScrollView contentScroll = new ScrollView(this);
         LinearLayout content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);
@@ -203,7 +204,7 @@ public class MainActivity extends Activity {
         scanBg.setShape(GradientDrawable.OVAL);
         scanBg.setColor(Color.parseColor("#ECECF0"));
         scanWrap.setBackground(scanBg);
-        LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(dp(38), dp(38));
         scLp.setMargins(dp(6), 0, 0, dp(8));
         scanWrap.setLayoutParams(scLp);
         scanWrap.setOnClickListener(v -> startActivityForResult(new Intent(this, BarcodeScannerActivity.class), 777));
@@ -309,7 +310,7 @@ public class MainActivity extends Activity {
         formCard.addView(payRow);
 
         Button addBtn = new Button(this); addBtn.setText("Add Item to Receipt");
-        addBtn.setTextSize(15); addBtn.setTextColor(Color.WHITE); addBtn.setAllCaps(false); addBtn.setTypeface(null, Typeface.BOLD);
+        addBtn.setTextSize(15); addBtn.setGravity(Gravity.CENTER); addBtn.setPadding(0, 0, 0, 0); addBtn.setTextColor(Color.WHITE); addBtn.setAllCaps(false); addBtn.setTypeface(null, Typeface.BOLD);
         addBtn.setStateListAnimator(null); addBtn.setElevation(0f);
         GradientDrawable addBg = new GradientDrawable(); addBg.setCornerRadius(dp(50)); addBg.setColor(Color.parseColor("#1976D2"));
         addBtn.setBackground(addBg);
@@ -373,7 +374,7 @@ public class MainActivity extends Activity {
         delSelBtn.setTextColor(Color.WHITE); delSelBtn.setStateListAnimator(null); delSelBtn.setElevation(0f);
         GradientDrawable delBg = new GradientDrawable(); delBg.setCornerRadius(dp(22)); delBg.setColor(Color.parseColor("#D32F2F"));
         delSelBtn.setBackground(delBg);
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, dp(44), 1f); dlp.setMargins(0, 0, dp(8), 0);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, dp(42), 1.2f); dlp.setMargins(0, 0, dp(8), 0);
         delSelBtn.setLayoutParams(dlp);
         delSelBtn.setOnClickListener(v -> batchDeleteSelected());
         batchDeleteBar.addView(delSelBtn);
@@ -381,7 +382,7 @@ public class MainActivity extends Activity {
         cancelSelBtn.setTextColor(Color.parseColor("#333333")); cancelSelBtn.setStateListAnimator(null); cancelSelBtn.setElevation(0f);
         GradientDrawable cbg = new GradientDrawable(); cbg.setCornerRadius(dp(22)); cbg.setColor(Color.parseColor("#E5E5EA"));
         cancelSelBtn.setBackground(cbg);
-        cancelSelBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(44), 1f));
+        cancelSelBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(42), 1.2f));
         cancelSelBtn.setOnClickListener(v -> exitSelectionMode());
         batchDeleteBar.addView(cancelSelBtn);
         receiptCard.addView(batchDeleteBar);
@@ -389,28 +390,28 @@ public class MainActivity extends Activity {
         LinearLayout bottomBar = new LinearLayout(this); bottomBar.setOrientation(LinearLayout.HORIZONTAL);
         bottomBar.setPadding(dp(12), dp(10), dp(12), dp(12)); bottomBar.setBackgroundColor(Color.WHITE);
 
-        Button parkBtn = new Button(this); parkBtn.setText("Park"); parkBtn.setTextSize(13); parkBtn.setAllCaps(false);
+        Button parkBtn = new Button(this); parkBtn.setText("Park"); parkBtn.setTextSize(13); parkBtn.setGravity(Gravity.CENTER); parkBtn.setPadding(0, 0, 0, 0); parkBtn.setGravity(Gravity.CENTER); parkBtn.setPadding(0, 0, 0, 0); parkBtn.setAllCaps(false);
         parkBtn.setTextColor(Color.parseColor("#333333")); parkBtn.setStateListAnimator(null); parkBtn.setElevation(0f);
         GradientDrawable parkBg = new GradientDrawable(); parkBg.setCornerRadius(dp(24)); parkBg.setColor(Color.parseColor("#FFE0B2"));
         parkBtn.setBackground(parkBg);
-        LinearLayout.LayoutParams plp2 = new LinearLayout.LayoutParams(0, dp(48), 1f); plp2.setMargins(0, 0, dp(8), 0);
+        LinearLayout.LayoutParams plp2 = new LinearLayout.LayoutParams(0, dp(32), 1f); plp2.setMargins(0, 0, dp(8), 0);
         parkBtn.setLayoutParams(plp2);
         parkBtn.setOnClickListener(v -> parkCurrentReceipt());
         bottomBar.addView(parkBtn);
 
         Button saveFinishBtn = new Button(this); saveFinishBtn.setText("Save & Finish");
-        saveFinishBtn.setTextSize(15); saveFinishBtn.setAllCaps(false); saveFinishBtn.setTextColor(Color.WHITE);
+        saveFinishBtn.setTextSize(13); saveFinishBtn.setGravity(Gravity.CENTER); saveFinishBtn.setPadding(0, 0, 0, 0); saveFinishBtn.setGravity(Gravity.CENTER); saveFinishBtn.setPadding(0, 0, 0, 0); saveFinishBtn.setGravity(Gravity.CENTER); saveFinishBtn.setPadding(0, 0, 0, 0); saveFinishBtn.setAllCaps(false); saveFinishBtn.setTextColor(Color.WHITE);
         saveFinishBtn.setTypeface(null, Typeface.BOLD); saveFinishBtn.setStateListAnimator(null); saveFinishBtn.setElevation(0f);
         GradientDrawable finishBg = new GradientDrawable(); finishBg.setCornerRadius(dp(24)); finishBg.setColor(Color.parseColor("#4CAF50"));
         saveFinishBtn.setBackground(finishBg);
-        saveFinishBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 2f));
+        saveFinishBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(42), 2f));
         saveFinishBtn.setOnClickListener(v -> {
             if (sessionTotal > 0) {
-                prefs.edit().remove("draftReceipt").remove("draftClient").apply();
-                Toast.makeText(this, "Receipt Saved!", Toast.LENGTH_LONG).show();
-                Intent intent = new Intent(this, MainActivity.class);
-                intent.putExtra("NEW_SESSION", true);
-                startActivity(intent); finish();
+                showCashCalculatorDialog(() -> {
+                    prefs.edit().remove("draftReceipt").remove("draftClient").apply();
+                    Toast.makeText(this, "Receipt Saved!", Toast.LENGTH_LONG).show();
+                    showShareReceiptDialog();
+                });
             } else {
                 Toast.makeText(this, "No items to save.", Toast.LENGTH_SHORT).show();
             }
@@ -508,7 +509,43 @@ public class MainActivity extends Activity {
         hb.postDelayed(beat, 30_000);
 
         loadStockList("");
+        // Compact one-line profit card
+        {
+            String todayStr = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+            double daySales = 0, dayCost = 0, dayExp = 0;
+            Cursor cs = db.rawQuery("SELECT COALESCE(SUM(sell),0), COALESCE(SUM(buy),0) FROM sales WHERE date = ?", new String[]{todayStr});
+            if (cs.moveToFirst()) { daySales = cs.getDouble(0); dayCost = cs.getDouble(1); } cs.close();
+            Cursor ce = db.rawQuery("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE date = ?", new String[]{todayStr});
+            if (ce.moveToFirst()) { dayExp = ce.getDouble(0); } ce.close();
+            double net = daySales - dayCost - dayExp;
+
+            LinearLayout pc = new LinearLayout(this); pc.setOrientation(LinearLayout.HORIZONTAL); pc.setGravity(Gravity.CENTER_VERTICAL);
+            GradientDrawable pbg = new GradientDrawable(); pbg.setCornerRadius(dp(14)); pbg.setColor(Color.WHITE); pc.setBackground(pbg);
+            pc.setPadding(dp(12), dp(6), dp(12), dp(6));
+            LinearLayout.LayoutParams pclp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            pclp.setMargins(0, dp(4), 0, dp(4)); pc.setLayoutParams(pclp);
+
+            TextView pval = new TextView(this);
+            pval.setText(String.format(Locale.US, "Profit: UGX %,.0f", net));
+            final String realProfit = pval.getText().toString();
+            final boolean[] hidden = {false};
+            pval.setOnClickListener(v -> { hidden[0] = !hidden[0]; pval.setText(hidden[0] ? "Profit: •••••" : realProfit); });
+            pval.setTextSize(14); pval.setTypeface(null, Typeface.BOLD);
+            pval.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            pval.setTextColor(net >= 0 ? Color.parseColor("#388E3C") : Color.parseColor("#D32F2F"));
+            pc.addView(pval);
+
+            TextView psub = new TextView(this);
+            psub.setText(String.format(Locale.US, "Sales %,.0f  •  Exp %,.0f", daySales, dayExp));
+            psub.setTextSize(13); psub.setTextColor(Color.parseColor("#8E8E93"));
+            psub.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            psub.setGravity(Gravity.END);
+            pc.addView(psub);
+
+            root.addView(pc);
+        }
         setContentView(root);
+        // Hide status bar / full screen
         setTheme(R.style.AppTheme);
     }
 
@@ -1016,4 +1053,107 @@ public class MainActivity extends Activity {
 
     private int dp(int v) { return Math.round((float) v * getResources().getDisplayMetrics().density); }
 
+
+    private void showCashCalculatorDialog(Runnable onDone) {
+        LinearLayout ll = new LinearLayout(this); ll.setOrientation(LinearLayout.VERTICAL);
+        TextView totalTv = new TextView(this);
+        totalTv.setText(String.format(java.util.Locale.US, "Total: UGX %,.0f", sessionTotal));
+        totalTv.setTextSize(15); totalTv.setTypeface(null, android.graphics.Typeface.BOLD);
+        totalTv.setTextColor(Color.parseColor("#1C1C1E")); totalTv.setPadding(0, 0, 0, dp(10));
+        ll.addView(totalTv);
+
+        TextView label = new TextView(this);
+        label.setText("Money provided by customer (optional)");
+        label.setTextSize(12); label.setTextColor(Color.parseColor("#6E6E73"));
+        label.setPadding(0, 0, 0, dp(4)); ll.addView(label);
+
+        final EditText providedIn = new EditText(this);
+        providedIn.setHint("Amount received");
+        providedIn.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        providedIn.setTextSize(16);
+        providedIn.setBackground(ModernDialog.roundedInput(this));
+        providedIn.setPadding(dp(14), dp(12), dp(14), dp(12));
+        ll.addView(providedIn);
+
+        final TextView changeTv = new TextView(this);
+        changeTv.setTextSize(14); changeTv.setTypeface(null, android.graphics.Typeface.BOLD);
+        changeTv.setPadding(0, dp(10), 0, 0);
+        ll.addView(changeTv);
+
+        providedIn.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(android.text.Editable s) {
+                String t = s.toString().trim();
+                if (t.isEmpty()) { changeTv.setText(""); return; }
+                try {
+                    double paid = Double.parseDouble(t);
+                    double diff = paid - sessionTotal;
+                    if (diff > 0.01) {
+                        changeTv.setText(String.format(java.util.Locale.US, "Change to give back: UGX %,.0f", diff));
+                        changeTv.setTextColor(Color.parseColor("#388E3C"));
+                    } else if (diff < -0.01) {
+                        changeTv.setText(String.format(java.util.Locale.US, "Short by: UGX %,.0f", -diff));
+                        changeTv.setTextColor(Color.parseColor("#D32F2F"));
+                    } else {
+                        changeTv.setText("Exact amount. No change.");
+                        changeTv.setTextColor(Color.parseColor("#6E6E73"));
+                    }
+                } catch (Exception e) { changeTv.setText(""); }
+            }
+        });
+
+        ModernDialog.create(this, "Cash Received", ll, "Save Receipt", "Skip", (d) -> onDone.run(), null).show();
+    }
+
+    private void showShareReceiptDialog() {
+        LinearLayout ll = new LinearLayout(this); ll.setOrientation(LinearLayout.VERTICAL);
+        TextView msg = new TextView(this);
+        msg.setText("Receipt " + currentReceiptNo + " saved.\n\nShare it with customer?");
+        msg.setTextSize(14); msg.setTextColor(Color.parseColor("#6E6E73")); msg.setPadding(0, 0, 0, dp(10));
+        ll.addView(msg);
+        ModernDialog.create(this, "Receipt Saved", ll, "Share", "New Sale", (d) -> {
+            shareReceiptText();
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.putExtra("NEW_SESSION", true);
+            startActivity(intent); finish();
+        }, () -> {
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.putExtra("NEW_SESSION", true);
+            startActivity(intent); finish();
+        }).show();
+    }
+
+    private void shareReceiptText() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("🧾 RECEIPT ").append(currentReceiptNo).append("\n");
+        sb.append("Date: ").append(currentDate).append("\n");
+        String client = receiptClientText.getText().toString().replace("Client: ", "").trim();
+        if (!client.isEmpty()) sb.append("Client: ").append(client).append("\n");
+        sb.append("────────────────\n");
+        Cursor c = db.rawQuery("SELECT item, model, qty, unit, sell FROM sales WHERE receipt_no = ?", new String[]{currentReceiptNo});
+        double total = 0;
+        if (c.moveToFirst()) {
+            do {
+                String item = c.isNull(0) ? "" : c.getString(0);
+                String model = c.isNull(1) ? "" : c.getString(1);
+                double qty = c.getDouble(2);
+                String unit = c.isNull(3) ? "pcs" : c.getString(3);
+                double sell = c.getDouble(4);
+                total += sell;
+                sb.append(String.format(java.util.Locale.US, "%.0f %s × %s%s = UGX %,.0f\n",
+                    qty, unit, item, model.isEmpty() ? "" : " (" + model + ")", sell));
+            } while (c.moveToNext());
+        }
+        c.close();
+        sb.append("────────────────\n");
+        sb.append(String.format(java.util.Locale.US, "TOTAL: UGX %,.0f\n", total));
+        sb.append("\nThank you for your business! 🙏");
+
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_SUBJECT, "Receipt " + currentReceiptNo);
+        send.putExtra(Intent.EXTRA_TEXT, sb.toString());
+        startActivity(Intent.createChooser(send, "Share receipt via"));
+    }
 }

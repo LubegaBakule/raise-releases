@@ -121,6 +121,11 @@ public class ClientsActivity extends Activity {
                 textBox.setLayoutParams(tbLp);
                 TextView tvName = new TextView(this); tvName.setText(name); tvName.setTextSize(17); tvName.setTypeface(null, Typeface.BOLD); tvName.setTextColor(Color.parseColor("#1C1C1E")); textBox.addView(tvName);
                 TextView tvPhone = new TextView(this); tvPhone.setText(phone.isEmpty() ? "No phone" : phone); tvPhone.setTextSize(14); tvPhone.setTextColor(Color.parseColor("#8E8E93")); tvPhone.setPadding(0, dpToPx(2), 0, 0); textBox.addView(tvPhone);
+                // Credit stats
+                String statLine = getCreditStats(name);
+                if (!statLine.isEmpty()) {
+                    TextView st = new TextView(this); st.setText(statLine); st.setTextSize(11); st.setTextColor(Color.parseColor("#1976D2")); st.setPadding(0, dpToPx(2), 0, 0); textBox.addView(st);
+                }
                 card.addView(textBox);
 
                 TextView arrow = new TextView(this); arrow.setText("›"); arrow.setTextSize(24); arrow.setTextColor(Color.parseColor("#C7C7CC")); card.addView(arrow);
@@ -197,6 +202,26 @@ public class ClientsActivity extends Activity {
         dialog.setContentView(root);
         if (dialog.getWindow() != null) { dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT)); dialog.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT); }
         dialog.show();
+    }
+
+    private String getCreditStats(String clientName) {
+        double owed = 0, total = 0; int count = 0, lateCount = 0;
+        Cursor c = db.rawQuery("SELECT receipt_no, date, SUM(sell), SUM(balance) FROM sales WHERE LOWER(client)=LOWER(?) GROUP BY receipt_no", new String[]{clientName});
+        if (c.moveToFirst()) {
+            do {
+                count++;
+                total += c.getDouble(2);
+                double bal = c.getDouble(3);
+                owed += bal;
+            } while (c.moveToNext());
+        }
+        c.close();
+        if (count == 0) return "";
+        StringBuilder sb = new StringBuilder();
+        sb.append(count).append(" order").append(count > 1 ? "s" : "");
+        if (owed > 0.01) sb.append(String.format(Locale.US, "  •  Owed %,.0f", owed));
+        else sb.append("  •  Cleared");
+        return sb.toString();
     }
 
     private int dpToPx(int dp) { return Math.round((float) dp * getResources().getDisplayMetrics().density); }

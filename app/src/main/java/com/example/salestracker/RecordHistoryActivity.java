@@ -7,6 +7,10 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -18,6 +22,7 @@ public class RecordHistoryActivity extends Activity {
     private SQLiteDatabase db;
     private LinearLayout box;
     private TextView countTv;
+    private EditText search;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -37,6 +42,20 @@ public class RecordHistoryActivity extends Activity {
         title.setTextColor(Color.parseColor("#1C1C1E")); title.setPadding(dp(16), 0, 0, 0); header.addView(title);
         main.addView(header);
 
+        search = new EditText(this); search.setHint("🔍 Search records..."); search.setTextSize(14);
+        search.setSingleLine(true);
+        GradientDrawable sBg = new GradientDrawable(); sBg.setCornerRadius(dp(22)); sBg.setColor(Color.WHITE);
+        search.setBackground(sBg); search.setPadding(dp(16), dp(12), dp(16), dp(12));
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sLp.setMargins(0, 0, 0, dp(14)); search.setLayoutParams(sLp);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) { reload(); }
+        });
+        main.addView(search);
+
+
         countTv = new TextView(this); countTv.setTextSize(13); countTv.setTextColor(Color.parseColor("#8E8E93"));
         countTv.setPadding(0, 0, 0, dp(12)); main.addView(countTv);
 
@@ -51,6 +70,7 @@ public class RecordHistoryActivity extends Activity {
     private void reload() {
         box.removeAllViews();
         int count = 0;
+        String q = search.getText().toString().trim().toLowerCase();
 
         // History = settled loans + fully returned items
         Cursor c = db.rawQuery("SELECT date, time, person, amount, paid, method, note FROM record_money WHERE paid >= amount - 0.01 ORDER BY id DESC", null);
@@ -64,6 +84,8 @@ public class RecordHistoryActivity extends Activity {
                 double paid = c.getDouble(4);
                 String method = c.isNull(5) ? "Cash" : c.getString(5);
                 String note = c.isNull(6) ? "" : c.getString(6);
+                if (!q.isEmpty() && !(person.toLowerCase().contains(q) || note.toLowerCase().contains(q) || method.toLowerCase().contains(q) || date.toLowerCase().contains(q))) continue;
+                if (!q.isEmpty() && !(person.toLowerCase().contains(q) || note.toLowerCase().contains(q) || method.toLowerCase().contains(q) || date.toLowerCase().contains(q))) continue;
                 LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.VERTICAL); row.setPadding(0, dp(10), 0, dp(10));
                 TextView t1 = new TextView(this); t1.setText("Loan → " + person + "  •  " + date + " " + time);
                 t1.setTextSize(13); t1.setTypeface(null, Typeface.BOLD); t1.setTextColor(Color.parseColor("#1C1C1E")); row.addView(t1);
@@ -89,6 +111,8 @@ public class RecordHistoryActivity extends Activity {
                 double returned = ci.getDouble(5);
                 String method = ci.isNull(6) ? "Cash" : ci.getString(6);
                 String note = ci.isNull(7) ? "" : ci.getString(7);
+                if (!q.isEmpty() && !(person.toLowerCase().contains(q) || item.toLowerCase().contains(q) || note.toLowerCase().contains(q) || method.toLowerCase().contains(q) || date.toLowerCase().contains(q))) continue;
+                if (!q.isEmpty() && !(person.toLowerCase().contains(q) || item.toLowerCase().contains(q) || note.toLowerCase().contains(q) || method.toLowerCase().contains(q) || date.toLowerCase().contains(q))) continue;
                 LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.VERTICAL); row.setPadding(0, dp(10), 0, dp(10));
                 TextView t1 = new TextView(this); t1.setText("Item → " + String.format(Locale.US, "%.0f × %s", qty, item) + "  •  " + person + "  •  " + date + " " + time);
                 t1.setTextSize(13); t1.setTypeface(null, Typeface.BOLD); t1.setTextColor(Color.parseColor("#1C1C1E")); row.addView(t1);
@@ -103,7 +127,7 @@ public class RecordHistoryActivity extends Activity {
         ci.close();
 
         if (count == 0) {
-            TextView empty = new TextView(this); empty.setText("No previous records yet."); empty.setTextColor(Color.parseColor("#8E8E93")); empty.setGravity(Gravity.CENTER);
+            TextView empty = new TextView(this); empty.setText(q.isEmpty() ? "No previous records yet." : "No results."); empty.setTextColor(Color.parseColor("#8E8E93")); empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(10), dp(24), dp(10), dp(24)); box.addView(empty);
         }
         countTv.setText(count + " completed record(s)");

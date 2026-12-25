@@ -1,9 +1,0 @@
-com.example.salestracker.app-pngs-0 /data/data/com.termux/files/home/SalesTracker/app/build/generated/res/pngs/debug
-com.example.salestracker.app-res-1 /data/data/com.termux/files/home/SalesTracker/app/build/generated/res/processDebugGoogleServices
-com.example.salestracker.app-updated_navigation_xml-2 /data/data/com.termux/files/home/SalesTracker/app/build/generated/updated_navigation_xml/debug
-com.example.salestracker.app-packageDebugResources-3 /data/data/com.termux/files/home/SalesTracker/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
-com.example.salestracker.app-packageDebugResources-4 /data/data/com.termux/files/home/SalesTracker/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
-com.example.salestracker.app-debug-5 /data/data/com.termux/files/home/SalesTracker/app/build/intermediates/merged_res/debug/mergeDebugResources
-com.example.salestracker.app-debug-6 /data/data/com.termux/files/home/SalesTracker/app/src/debug/res
-com.example.salestracker.app-main-7 /data/data/com.termux/files/home/SalesTracker/app/src/main/res
-gradleHome-0 /data/data/com.termux/files/home/.gradle
