@@ -16,5 +16,4 @@ Official APK releases and update feed for the **Raise Sales Tracker** Android ap
 - Barcode scanning & thermal printing
 
 ## Links
-- Web App / Update Feed: https://raisesales-tracker.web.app
 - Releases: https://github.com/LubegaBakule/raise-releases/releases
