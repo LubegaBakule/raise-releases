@@ -1,6 +1,6 @@
 {
-  "versionCode": 24,
-  "versionName": "1.0.24",
-  "apkUrl": "https://github.com/LubegaBakule/raise-releases/releases/download/v1.0.24/Raise.v1.0.24.apk",
-  "notes": "11 fixes: park/resume receipt, empty-receipt reset, modern LowStock + tap restock, direct parked tap, remove blank button, instant share, modern delete-item dialog, persistent profit hide, smarter buy calc, pending profit=0"
+  "versionCode": 25,
+  "versionName": "1.0.25",
+  "apkUrl": "https://github.com/LubegaBakule/raise-releases/releases/download/v1.0.25/Raise.v1.0.25.apk",
+  "notes": "Share chooser stays; edit-buy per-piece*qty; case-insensitive inventory lookup with buy_pcs fallback; reset cached buy when item changes"
 }

@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     private NestedScrollView receiptScroll;
     private LinearLayout receiptCard;
     private double sessionTotal = 0;
+    private boolean pendingFinishAfterShare = false;
     private TextView totalText, receiptClientText, receiptNoText, receiptTimeText, discountToggle;
     private EditText clientInput, itemInput, modelInput, qtyInput, sellInput, searchStockInput, paidInput, discountInput;
     private LinearLayout batchDeleteBar;
@@ -197,6 +198,11 @@ public class MainActivity extends Activity {
 
         LinearLayout itemRow = new LinearLayout(this); itemRow.setOrientation(LinearLayout.HORIZONTAL); itemRow.setGravity(Gravity.CENTER_VERTICAL);
         itemInput = styledInput("Item name"); itemInput.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        itemInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { hiddenBuyingPrice = 0; }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
         itemRow.addView(itemInput);
         LinearLayout scanWrap = new LinearLayout(this);
         scanWrap.setGravity(Gravity.CENTER);
@@ -238,8 +244,12 @@ public class MainActivity extends Activity {
                 String col = "buy_pcs";
                 if (unit.equals("carton")) col = "buy_ctn";
                 else if (unit.equals("dozen")) col = "buy_dzn";
-                Cursor inv = db.rawQuery("SELECT " + col + " FROM inventory WHERE item = ?", new String[]{typed});
-                if (inv.moveToFirst() && inv.getDouble(0) > 0) hiddenBuyingPrice = inv.getDouble(0);
+                Cursor inv = db.rawQuery("SELECT " + col + ", buy_pcs FROM inventory WHERE LOWER(item) = LOWER(?)", new String[]{typed});
+                if (inv.moveToFirst()) {
+                    double v = inv.getDouble(0);
+                    if (v <= 0) v = inv.getDouble(1);
+                    if (v > 0) hiddenBuyingPrice = v;
+                }
                 inv.close();
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
@@ -561,6 +571,16 @@ public class MainActivity extends Activity {
         setContentView(root);
         // Hide status bar / full screen
         setTheme(R.style.AppTheme);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (pendingFinishAfterShare) {
+            pendingFinishAfterShare = false;
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.putExtra("NEW_SESSION", true);
+            startActivity(intent); finish();
+        }
     }
 
     private void commitSale(String item, String model, String client, String unit, double qty, double sell, double buy, double profit, String time, String type) {
@@ -1157,12 +1177,8 @@ public class MainActivity extends Activity {
         msg.setTextSize(14); msg.setTextColor(Color.parseColor("#6E6E73")); msg.setPadding(0, 0, 0, dp(10));
         ll.addView(msg);
         ModernDialog.create(this, "Receipt Saved", ll, "Share", "New Sale", (d) -> {
+            pendingFinishAfterShare = true;
             shareReceiptText();
-            new android.os.Handler().postDelayed(() -> {
-                Intent intent = new Intent(this, MainActivity.class);
-                intent.putExtra("NEW_SESSION", true);
-                startActivity(intent); finish();
-            }, 1500);
         }, () -> {
             Intent intent = new Intent(this, MainActivity.class);
             intent.putExtra("NEW_SESSION", true);

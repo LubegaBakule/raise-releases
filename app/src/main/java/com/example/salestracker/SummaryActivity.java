@@ -331,7 +331,7 @@ public class SummaryActivity extends Activity {
         }
 
         final EditText buyIn = new EditText(this);
-        buyIn.setHint("Buying Price");
+        buyIn.setHint("Buying price per piece");
         buyIn.setText(String.format(Locale.US, "%.0f", curBuy));
         buyIn.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         buyIn.setBackground(ModernDialog.roundedInput(this));
@@ -341,16 +341,17 @@ public class SummaryActivity extends Activity {
         ModernDialog.create(this, "Edit Buy Price", ll, "Save", "Cancel",
             (d) -> {
                 try {
-                    double nb = Double.parseDouble(buyIn.getText().toString().trim());
-                    // Fallback to DB sell if the passed value is 0 or mismatched
+                    double nbPerPiece = Double.parseDouble(buyIn.getText().toString().trim());
                     double dbSell = sell;
-                    Cursor cs = db.rawQuery("SELECT sell FROM sales WHERE id = ?", new String[]{String.valueOf(id)});
-                    if (cs.moveToFirst()) dbSell = cs.getDouble(0);
+                    double dbQty = 1;
+                    Cursor cs = db.rawQuery("SELECT sell, qty FROM sales WHERE id = ?", new String[]{String.valueOf(id)});
+                    if (cs.moveToFirst()) { dbSell = cs.getDouble(0); dbQty = cs.getDouble(1); }
                     cs.close();
-                    Toast.makeText(this, "Saving id=" + id + " buy=" + nb + " sell=" + sell + " profit=" + (sell - nb), Toast.LENGTH_LONG).show();
+                    double buyTotal = nbPerPiece * dbQty;
+                    double profit = dbSell - buyTotal;
                     db.execSQL("UPDATE sales SET buy = ?, profit = ? WHERE id = ?",
-                        new Object[]{nb, dbSell - nb, id});
-                    Toast.makeText(this, "Updated — profit now " + (sell - nb), Toast.LENGTH_SHORT).show();
+                        new Object[]{buyTotal, profit, id});
+                    Toast.makeText(this, "Updated — buy total " + String.format(Locale.US, "%.0f", buyTotal) + ", profit " + String.format(Locale.US, "%.0f", profit), Toast.LENGTH_SHORT).show();
                     CloudSync.upload(this);
                     loadDayDetail(selectedDate);
                 } catch (Exception e) {
