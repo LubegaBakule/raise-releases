@@ -155,11 +155,63 @@ public class CloudSync {
         }
         c.close();
 
+        List<Map<String, Object>> recMoney = new ArrayList<>();
+        c = db.rawQuery("SELECT id,date,time,person,phone,amount,paid,method,note FROM record_money", null);
+        while (c.moveToNext()) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", c.getInt(0)); m.put("date", c.getString(1)); m.put("time", c.getString(2));
+            m.put("person", c.getString(3)); m.put("phone", c.getString(4));
+            m.put("amount", c.getDouble(5)); m.put("paid", c.getDouble(6));
+            m.put("method", c.getString(7)); m.put("note", c.getString(8));
+            recMoney.add(m);
+        }
+        c.close();
+
+        List<Map<String, Object>> recItems = new ArrayList<>();
+        c = db.rawQuery("SELECT id,date,time,person,phone,item,qty,returned_qty,status,method,note FROM record_items", null);
+        while (c.moveToNext()) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", c.getInt(0)); m.put("date", c.getString(1)); m.put("time", c.getString(2));
+            m.put("person", c.getString(3)); m.put("phone", c.getString(4)); m.put("item", c.getString(5));
+            m.put("qty", c.getDouble(6)); m.put("returned_qty", c.getDouble(7));
+            m.put("status", c.getString(8)); m.put("method", c.getString(9)); m.put("note", c.getString(10));
+            recItems.add(m);
+        }
+        c.close();
+
+        List<Map<String, Object>> takenMoney = new ArrayList<>();
+        c = db.rawQuery("SELECT id,date,time,person,phone,amount,returned,method,note FROM taken_from_money", null);
+        while (c.moveToNext()) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", c.getInt(0)); m.put("date", c.getString(1)); m.put("time", c.getString(2));
+            m.put("person", c.getString(3)); m.put("phone", c.getString(4));
+            m.put("amount", c.getDouble(5)); m.put("returned", c.getDouble(6));
+            m.put("method", c.getString(7)); m.put("note", c.getString(8));
+            takenMoney.add(m);
+        }
+        c.close();
+
+        List<Map<String, Object>> takenItems = new ArrayList<>();
+        c = db.rawQuery("SELECT id,date,time,person,phone,item,qty,returned_qty,status,method,note FROM taken_from_items", null);
+        while (c.moveToNext()) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", c.getInt(0)); m.put("date", c.getString(1)); m.put("time", c.getString(2));
+            m.put("person", c.getString(3)); m.put("phone", c.getString(4)); m.put("item", c.getString(5));
+            m.put("qty", c.getDouble(6)); m.put("returned_qty", c.getDouble(7));
+            m.put("status", c.getString(8)); m.put("method", c.getString(9)); m.put("note", c.getString(10));
+            takenItems.add(m);
+        }
+        c.close();
+
         Map<String, Object> payload = new HashMap<>();
         payload.put("sales", sales);
         payload.put("inventory", inv);
         payload.put("clients", clients);
         payload.put("expenses", expenses);
+        payload.put("record_money", recMoney);
+        payload.put("record_items", recItems);
+        payload.put("taken_from_money", takenMoney);
+        payload.put("taken_from_items", takenItems);
         payload.put("updatedAt", System.currentTimeMillis());
 
         fs.collection("shops").document(uid).set(payload)
@@ -211,6 +263,45 @@ public class CloudSync {
                         db.execSQL("INSERT INTO expenses (id,date,description,amount) VALUES (?,?,?,?)",
                             new Object[]{m.get("id"), m.get("date"), m.get("description"), m.get("amount")});
                     }
+
+                    // Record Book tables (only if cloud has them; skip if null)
+                    List<Map<String, Object>> rm = (List<Map<String, Object>>) doc.get("record_money");
+                    if (rm != null) {
+                        db.execSQL("DELETE FROM record_money");
+                        for (Map<String, Object> m : rm) {
+                            db.execSQL("INSERT INTO record_money (id,date,time,person,phone,amount,paid,method,note) VALUES (?,?,?,?,?,?,?,?,?)",
+                                new Object[]{m.get("id"), m.get("date"), m.get("time"), m.get("person"), m.get("phone"),
+                                    m.get("amount"), m.get("paid"), m.get("method"), m.get("note")});
+                        }
+                    }
+                    List<Map<String, Object>> ri = (List<Map<String, Object>>) doc.get("record_items");
+                    if (ri != null) {
+                        db.execSQL("DELETE FROM record_items");
+                        for (Map<String, Object> m : ri) {
+                            db.execSQL("INSERT INTO record_items (id,date,time,person,phone,item,qty,returned_qty,status,method,note) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                                new Object[]{m.get("id"), m.get("date"), m.get("time"), m.get("person"), m.get("phone"),
+                                    m.get("item"), m.get("qty"), m.get("returned_qty"), m.get("status"), m.get("method"), m.get("note")});
+                        }
+                    }
+                    List<Map<String, Object>> tm = (List<Map<String, Object>>) doc.get("taken_from_money");
+                    if (tm != null) {
+                        db.execSQL("DELETE FROM taken_from_money");
+                        for (Map<String, Object> m : tm) {
+                            db.execSQL("INSERT INTO taken_from_money (id,date,time,person,phone,amount,returned,method,note) VALUES (?,?,?,?,?,?,?,?,?)",
+                                new Object[]{m.get("id"), m.get("date"), m.get("time"), m.get("person"), m.get("phone"),
+                                    m.get("amount"), m.get("returned"), m.get("method"), m.get("note")});
+                        }
+                    }
+                    List<Map<String, Object>> ti = (List<Map<String, Object>>) doc.get("taken_from_items");
+                    if (ti != null) {
+                        db.execSQL("DELETE FROM taken_from_items");
+                        for (Map<String, Object> m : ti) {
+                            db.execSQL("INSERT INTO taken_from_items (id,date,time,person,phone,item,qty,returned_qty,status,method,note) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                                new Object[]{m.get("id"), m.get("date"), m.get("time"), m.get("person"), m.get("phone"),
+                                    m.get("item"), m.get("qty"), m.get("returned_qty"), m.get("status"), m.get("method"), m.get("note")});
+                        }
+                    }
+
                     db.setTransactionSuccessful();
                 } catch (Exception e) { Log.e(TAG, "Download error", e); }
                 finally { db.endTransaction(); }

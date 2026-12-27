@@ -226,15 +226,15 @@ public class ReceiptsActivity extends Activity {
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(44));
         dlp.setMargins(0, dpToPx(8), 0, dpToPx(4)); delBtn.setLayoutParams(dlp);
         delBtn.setOnClickListener(v -> {
-            new android.app.AlertDialog.Builder(this)
-                .setTitle("Delete item?")
-                .setMessage("Remove " + item + " and restock " + String.format(java.util.Locale.US, "%.0f", qty) + "?")
-                .setPositiveButton("Delete & Restock", (dd, ww) -> {
-                    db.execSQL("UPDATE inventory SET qty = qty + ? WHERE LOWER(item) = LOWER(?)", new Object[]{qty, item});
-                    db.execSQL("DELETE FROM sales WHERE id = ?", new Object[]{id});
-                    Toast.makeText(this, "Deleted & restocked", Toast.LENGTH_SHORT).show();
-                    onChanged.run();
-                }).setNegativeButton("Cancel", null).show();
+            LinearLayout dl = new LinearLayout(this); dl.setOrientation(LinearLayout.VERTICAL);
+            TextView msg = new TextView(this); msg.setText("Remove " + item + " and restock " + String.format(java.util.Locale.US, "%.0f", qty) + "?");
+            msg.setTextSize(13); msg.setTextColor(Color.parseColor("#6E6E73")); dl.addView(msg);
+            ModernDialog.create(this, "Delete item?", dl, "Delete & Restock", "Cancel", (dd) -> {
+                db.execSQL("UPDATE inventory SET qty = qty + ? WHERE LOWER(item) = LOWER(?)", new Object[]{qty, item});
+                db.execSQL("DELETE FROM sales WHERE id = ?", new Object[]{id});
+                Toast.makeText(this, "Deleted & restocked", Toast.LENGTH_SHORT).show();
+                onChanged.run();
+            }, null).show();
         });
         ll.addView(delBtn);
 

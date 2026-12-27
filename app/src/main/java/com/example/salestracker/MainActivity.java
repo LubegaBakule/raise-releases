@@ -458,8 +458,17 @@ public class MainActivity extends Activity {
             sell = sell - discount;
             final double finalQty = qty;
             final double finalSell = sell;
-            final double finalBuyTotal = hiddenBuyingPrice * qty;
-            final double finalProfit = sell - finalBuyTotal;
+            // Unit conversion for buying price per piece
+            double unitMult = 1;
+            if ("dozen".equalsIgnoreCase(finalUnit)) unitMult = 12;
+            else if ("carton".equalsIgnoreCase(finalUnit)) {
+                Cursor pp = db.rawQuery("SELECT pieces_per_carton FROM inventory WHERE LOWER(item) = LOWER(?)", new String[]{finalItem});
+                double ppc = 12; if (pp.moveToFirst()) ppc = pp.getDouble(0); pp.close();
+                if (ppc <= 0) ppc = 12; unitMult = ppc;
+            }
+            final double finalBuyTotal = hiddenBuyingPrice * qty * unitMult;
+            // #11: if buying price unknown -> profit 0 (Pending)
+            final double finalProfit = hiddenBuyingPrice <= 0 ? 0 : (sell - finalBuyTotal);
             final String finalModel = model;
 
             Cursor stockCur = db.rawQuery("SELECT qty FROM inventory WHERE LOWER(item) = LOWER(?)", new String[]{finalItem});
@@ -528,8 +537,13 @@ public class MainActivity extends Activity {
             TextView pval = new TextView(this);
             pval.setText(String.format(Locale.US, "Profit: UGX %,.0f", net));
             final String realProfit = pval.getText().toString();
-            final boolean[] hidden = {false};
-            pval.setOnClickListener(v -> { hidden[0] = !hidden[0]; pval.setText(hidden[0] ? "Profit: •••••" : realProfit); });
+            final boolean[] hidden = { prefs.getBoolean("profitHidden", false) };
+            if (hidden[0]) pval.setText("Profit: •••••");
+            pval.setOnClickListener(v -> {
+                hidden[0] = !hidden[0];
+                pval.setText(hidden[0] ? "Profit: •••••" : realProfit);
+                prefs.edit().putBoolean("profitHidden", hidden[0]).apply();
+            });
             pval.setTextSize(14); pval.setTypeface(null, Typeface.BOLD);
             pval.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             pval.setTextColor(net >= 0 ? Color.parseColor("#388E3C") : Color.parseColor("#D32F2F"));
@@ -745,10 +759,16 @@ public class MainActivity extends Activity {
 
 
     private void loadLatestSession() {
-        Cursor last = db.rawQuery("SELECT receipt_no, time, client FROM sales WHERE date = ? ORDER BY id DESC LIMIT 1", new String[]{currentDate});
         String lr = currentReceiptNo, lt = "", lc = "";
-        if (last.moveToFirst()) { lr = last.getString(0); lt = last.getString(1); lc = last.getString(2); }
-        last.close();
+        if (lr == null || lr.isEmpty()) {
+            Cursor last = db.rawQuery("SELECT receipt_no, time, client FROM sales WHERE date = ? ORDER BY id DESC LIMIT 1", new String[]{currentDate});
+            if (last.moveToFirst()) { lr = last.getString(0); lt = last.getString(1); lc = last.getString(2); }
+            last.close();
+        } else {
+            Cursor last = db.rawQuery("SELECT time, client FROM sales WHERE receipt_no = ? LIMIT 1", new String[]{lr});
+            if (last.moveToFirst()) { lt = last.getString(0); lc = last.getString(1); }
+            last.close();
+        }
         currentReceiptNo = lr;
 
         receiptCard.setVisibility(View.VISIBLE);
@@ -930,7 +950,17 @@ public class MainActivity extends Activity {
             ll.addView(t);
         }
 
-        ModernDialog.create(this, "Resume Parked Receipt", ll, "Close", "", null, null).show();
+        Button closeBtn = new Button(this);
+        closeBtn.setText("Close"); closeBtn.setAllCaps(false);
+        closeBtn.setTextColor(Color.parseColor("#6E6E73")); closeBtn.setStateListAnimator(null); closeBtn.setElevation(0f);
+        GradientDrawable cbg = new GradientDrawable(); cbg.setCornerRadius(dp(22)); cbg.setColor(Color.parseColor("#F5F5F7")); closeBtn.setBackground(cbg);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        clp.setMargins(0, dp(6), 0, 0); closeBtn.setLayoutParams(clp);
+        ll.addView(closeBtn);
+        final Dialog[] dRef = new Dialog[1];
+        closeBtn.setOnClickListener(v -> { if (dRef[0] != null) dRef[0].dismiss(); });
+        dRef[0] = ModernDialog.create(this, "Resume Parked Receipt", ll, "", "", null, null);
+        dRef[0].show();
     }
 
     private void checkLowStock() {
@@ -1025,7 +1055,21 @@ public class MainActivity extends Activity {
             selectionMode = false;
             selectedSaleIds.clear();
             if (batchDeleteBar != null) batchDeleteBar.setVisibility(View.GONE);
-            loadLatestSession();
+            Cursor cnt = db.rawQuery("SELECT COUNT(*) FROM sales WHERE receipt_no = ?", new String[]{currentReceiptNo});
+            int remaining = 0; if (cnt.moveToFirst()) remaining = cnt.getInt(0); cnt.close();
+            if (remaining == 0) {
+                currentReceiptNo = "";
+                sessionListContainer.removeAllViews();
+                sessionTotal = 0;
+                totalText.setText("TOTAL: UGX 0");
+                receiptCard.setVisibility(View.GONE);
+                prefs.edit().remove("draftReceipt").remove("draftClient").apply();
+                String newNo = "BK-" + new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(new java.util.Date()) + "-" + String.format(Locale.US, "%03d", System.currentTimeMillis() % 1000);
+                currentReceiptNo = newNo;
+                receiptNoText.setText("Receipt No: " + currentReceiptNo);
+            } else {
+                loadLatestSession();
+            }
             Toast.makeText(this, "Deleted " + deleted + " items", Toast.LENGTH_SHORT).show();
         });
     }
@@ -1114,9 +1158,11 @@ public class MainActivity extends Activity {
         ll.addView(msg);
         ModernDialog.create(this, "Receipt Saved", ll, "Share", "New Sale", (d) -> {
             shareReceiptText();
-            Intent intent = new Intent(this, MainActivity.class);
-            intent.putExtra("NEW_SESSION", true);
-            startActivity(intent); finish();
+            new android.os.Handler().postDelayed(() -> {
+                Intent intent = new Intent(this, MainActivity.class);
+                intent.putExtra("NEW_SESSION", true);
+                startActivity(intent); finish();
+            }, 1500);
         }, () -> {
             Intent intent = new Intent(this, MainActivity.class);
             intent.putExtra("NEW_SESSION", true);

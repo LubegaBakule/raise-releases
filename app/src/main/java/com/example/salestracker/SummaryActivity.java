@@ -162,7 +162,7 @@ public class SummaryActivity extends Activity {
                 r.addView(bCell(item, 1.6f, Gravity.LEFT, Color.parseColor("#1C1C1E")));
                 r.addView(bCell(String.format(Locale.US, "%.0f", qty), 0.5f, Gravity.CENTER, Color.parseColor("#1C1C1E")));
                 r.addView(bCell(String.format(Locale.US, "%,.0f", sell), 0.9f, Gravity.RIGHT, Color.parseColor("#1C1C1E")));
-                if (Math.abs(profit - sell) < 0.01) {
+                if (profit == 0 && sell > 0) {
                     r.addView(bCell("Pending", 0.9f, Gravity.RIGHT, Color.parseColor("#D32F2F")));
                 } else {
                     r.addView(bCell(String.format(Locale.US, "%,.0f", profit), 0.9f, Gravity.RIGHT, profit >= 0 ? Color.parseColor("#388E3C") : Color.RED));
