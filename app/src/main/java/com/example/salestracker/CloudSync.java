@@ -203,6 +203,16 @@ public class CloudSync {
         }
         c.close();
 
+        List<Map<String, Object>> debtPay = new ArrayList<>();
+        c = db.rawQuery("SELECT id, client, date, amount, note FROM debt_payments", null);
+        while (c.moveToNext()) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", c.getInt(0)); m.put("client", c.getString(1)); m.put("date", c.getString(2));
+            m.put("amount", c.getDouble(3)); m.put("note", c.getString(4));
+            debtPay.add(m);
+        }
+        c.close();
+
         Map<String, Object> payload = new HashMap<>();
         payload.put("sales", sales);
         payload.put("inventory", inv);
@@ -212,6 +222,7 @@ public class CloudSync {
         payload.put("record_items", recItems);
         payload.put("taken_from_money", takenMoney);
         payload.put("taken_from_items", takenItems);
+        payload.put("debt_payments", debtPay);
         payload.put("updatedAt", System.currentTimeMillis());
 
         fs.collection("shops").document(uid).set(payload)
@@ -290,6 +301,14 @@ public class CloudSync {
                             db.execSQL("INSERT INTO taken_from_money (id,date,time,person,phone,amount,returned,method,note) VALUES (?,?,?,?,?,?,?,?,?)",
                                 new Object[]{m.get("id"), m.get("date"), m.get("time"), m.get("person"), m.get("phone"),
                                     m.get("amount"), m.get("returned"), m.get("method"), m.get("note")});
+                        }
+                    }
+                    List<Map<String, Object>> dp = (List<Map<String, Object>>) doc.get("debt_payments");
+                    if (dp != null) {
+                        db.execSQL("DELETE FROM debt_payments");
+                        for (Map<String, Object> m : dp) {
+                            db.execSQL("INSERT INTO debt_payments (id, client, date, amount, note) VALUES (?,?,?,?,?)",
+                                new Object[]{m.get("id"), m.get("client"), m.get("date"), m.get("amount"), m.get("note")});
                         }
                     }
                     List<Map<String, Object>> ti = (List<Map<String, Object>>) doc.get("taken_from_items");
