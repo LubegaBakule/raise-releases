@@ -1,6 +1,6 @@
 {
-  "versionCode": 26,
-  "versionName": "1.0.26",
-  "apkUrl": "https://github.com/LubegaBakule/raise-releases/releases/download/v1.0.26/Raise.v1.0.26.apk",
-  "notes": "Debt payments now sync to cloud (desktop + phone)"
+  "versionCode": 29,
+  "versionName": "1.0.29",
+  "apkUrl": "https://github.com/LubegaBakule/raise-releases/releases/download/v1.0.29/SalesTracker-v1.0.29.apk",
+  "notes": "Profit now auto-calculates from inventory buy price; pending badge when buy unknown; modern Close Day dialog"
 }
