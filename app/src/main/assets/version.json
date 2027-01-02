@@ -1,6 +1,6 @@
 {
   "versionCode": 33,
   "versionName": "1.0.33",
-  "apkUrl": "https://github.com/LubegaBakule/raise-releases/releases/download/v1.0.33/SalesTracker-v1.0.33.apk",
+  "apkUrl": "https://github.com/LubegaBakule/raise-releases/releases/download/v1.0.33/Raise.v1.0.33.apk",
   "notes": "Dark mode; Today's Receipts + History; receipt item actions (edit/delete/share batch PDF); date-range PDF report (one page per day); fixed receipt numbering collisions; cloud sync after receipt edits; Settings theme fixes; black app icon"
 }
